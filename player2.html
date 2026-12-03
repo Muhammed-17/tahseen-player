@@ -17,7 +17,19 @@
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
   var player = null;
-  var videoId = new URLSearchParams(window.location.search).get('v') || '';
+  var params = new URLSearchParams(window.location.search);
+  var videoId = params.get('v') || '';
+  // جودة مقترحة من التطبيق (إعداد quality_pref عند الوليّ): باراميتر q
+  // رقمي بيتحوّل لأسماء جودة يوتيوب الرسمية. دي «جودة مقترحة» بس —
+  // يوتيوب ممكن يتجاوزها لو شايف النت أضعف.
+  var qualityMap = {
+    '240': 'small',
+    '360': 'medium',
+    '480': 'large',
+    '720': 'hd720',
+    '1080': 'hd1080'
+  };
+  var suggestedQuality = qualityMap[params.get('q') || ''] || null;
   function post(msg) {
     if (window.TahseenPlayer && window.TahseenPlayer.postMessage) {
       window.TahseenPlayer.postMessage(msg);
@@ -43,6 +55,9 @@
       events: {
         onReady: function(event) {
           window.player = player;
+          if (suggestedQuality) {
+            try { event.target.setPlaybackQuality(suggestedQuality); } catch (e) {}
+          }
           post('ready');
           try { event.target.playVideo(); } catch (e) {}
         },
