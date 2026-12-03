@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  #player { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  iframe { width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<div id="player"></div>
+<!-- player2: chrome-free embed (controls=0, no CC button) — the app draws
+     its own control bar and consumes 'state:<code>' messages for every
+     player state. player.html stays untouched for older app versions. -->
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+  var player = null;
+  var videoId = new URLSearchParams(window.location.search).get('v') || '';
+  function post(msg) {
+    if (window.TahseenPlayer && window.TahseenPlayer.postMessage) {
+      window.TahseenPlayer.postMessage(msg);
+    }
+  }
+  function onYouTubeIframeAPIReady() {
+    player = new YT.Player('player', {
+      width: '100%',
+      height: '100%',
+      videoId: videoId,
+      playerVars: {
+        autoplay: 1,
+        playsinline: 1,
+        rel: 0,
+        modestbranding: 1,
+        controls: 0,
+        cc_load_policy: 0,
+        fs: 0,
+        disablekb: 1,
+        iv_load_policy: 3,
+        origin: location.origin
+      },
+      events: {
+        onReady: function(event) {
+          window.player = player;
+          post('ready');
+          try { event.target.playVideo(); } catch (e) {}
+        },
+        onStateChange: function(event) {
+          post('state:' + event.data);
+          if (event.data === 0) { post('ended'); }
+        },
+        onError: function(event) {
+          post('error:' + event.data);
+        }
+      }
+    });
+  }
+  setInterval(function() {
+    try {
+      if (player &&
+          typeof player.getCurrentTime === 'function' &&
+          typeof player.getDuration === 'function') {
+        var t = player.getCurrentTime();
+        var d = player.getDuration();
+        if (typeof t === 'number' && typeof d === 'number') {
+          post(JSON.stringify({t: t, d: d}));
+        }
+      }
+    } catch (e) {}
+  }, 500);
+</script>
+</body>
+</html>
